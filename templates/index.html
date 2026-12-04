@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quick Notes</title>
+</head>
+<body>
+  <h1>Quick Notes</h1>
+
+  <form id="note-form">
+    <label for="content">Write a note</label><br>
+    <textarea id="content" rows="5" required></textarea><br>
+    <button type="submit">Save note</button>
+  </form>
+
+  <p id="message"></p>
+  <h2>Saved notes</h2>
+  <ul id="notes"></ul>
+
+  <script>
+    const form = document.getElementById("note-form");
+    const contentInput = document.getElementById("content");
+    const notesList = document.getElementById("notes");
+    const message = document.getElementById("message");
+
+    async function loadNotes() {
+      const response = await fetch("/api/notes");
+      const notes = await response.json();
+
+      notesList.replaceChildren();
+      for (const note of notes) {
+        const item = document.createElement("li");
+        item.textContent = note.content;
+        notesList.appendChild(item);
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      message.textContent = "";
+
+      const response = await fetch("/api/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: contentInput.value })
+      });
+
+      const result = await response.json();
+      if (!response.ok) {
+        message.textContent = result.error || "Could not save the note.";
+        return;
+      }
+
+      contentInput.value = "";
+      message.textContent = "Note saved.";
+      await loadNotes();
+    });
+
+    loadNotes();
+  </script>
+</body>
+</html>
